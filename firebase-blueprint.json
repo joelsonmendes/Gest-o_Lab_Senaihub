@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System user with role-based access",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "COORDINATOR", "TEACHER", "TECHNICIAN"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "role"]
+    },
+    "Laboratory": {
+      "title": "Laboratory",
+      "description": "Physical laboratory space",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "responsible": { "type": "string" },
+        "capacity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["AVAILABLE", "BUSY", "MAINTENANCE"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "responsible", "capacity", "status"]
+    },
+    "Instrument": {
+      "title": "Instrument",
+      "description": "Electrical measurement instrument",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "patrimony": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string", "enum": ["AVAILABLE", "IN_USE", "MAINTENANCE", "CALIBRATION"] },
+        "lastCalibration": { "type": "string", "format": "date-time" },
+        "nextCalibration": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "brand", "model", "patrimony", "location", "status"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Teacher registered in the system",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "course": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "course"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Laboratory reservation by a teacher",
+      "type": "object",
+      "properties": {
+        "teacherId": { "type": "string" },
+        "laboratoryId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "turma": { "type": "string" },
+        "activity": { "type": "string" },
+        "status": { "type": "string", "enum": ["CONFIRMED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teacherId", "laboratoryId", "date", "startTime", "endTime", "turma", "activity", "status"]
+    },
+    "Supply": {
+      "title": "Supply",
+      "description": "Consumable supply or material",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "minQuantity": { "type": "number" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "quantity", "unit", "minQuantity", "location"]
+    },
+    "Tool": {
+      "title": "Tool",
+      "description": "Manual or power tool",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "patrimony": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string", "enum": ["AVAILABLE", "IN_USE", "MAINTENANCE", "LOST"] },
+        "responsible": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "patrimony", "location", "status"]
+    },
+    "SafetyEquipment": {
+      "title": "SafetyEquipment",
+      "description": "EPI or EPC equipment",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "validity": { "type": "string", "format": "date-time" },
+        "quantity": { "type": "integer" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "validity", "quantity", "location"]
+    },
+    "EnergyData": {
+      "title": "EnergyData",
+      "description": "Energy consumption and generation data for laboratories",
+      "type": "object",
+      "properties": {
+        "laboratoryId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "consumption": { "type": "number" },
+        "generation": { "type": "number" },
+        "efficiency": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["laboratoryId", "date", "consumption", "generation", "efficiency"]
+    },
+    "DidacticBench": {
+      "title": "DidacticBench",
+      "description": "Didactic bench for practical classes",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "laboratoryId": { "type": "string" },
+        "laboratoryName": { "type": "string" },
+        "status": { "type": "string", "enum": ["AVAILABLE", "IN_USE", "MAINTENANCE"] },
+        "imageUrl": { "type": "string" },
+        "specifications": { "type": "string" },
+        "components": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "laboratoryId", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/laboratories/{labId}": {
+      "schema": "Laboratory",
+      "description": "Laboratories"
+    },
+    "/instruments/{instId}": {
+      "schema": "Instrument",
+      "description": "Instruments"
+    },
+    "/teachers/{teacherId}": {
+      "schema": "Teacher",
+      "description": "Teachers"
+    },
+    "/reservations/{resId}": {
+      "schema": "Reservation",
+      "description": "Reservations"
+    },
+    "/supplies/{supplyId}": {
+      "schema": "Supply",
+      "description": "Supplies"
+    },
+    "/tools/{toolId}": {
+      "schema": "Tool",
+      "description": "Tools"
+    },
+    "/safety/{safetyId}": {
+      "schema": "SafetyEquipment",
+      "description": "Safety Equipment"
+    },
+    "/energy_data/{dataId}": {
+      "schema": "EnergyData",
+      "description": "Energy metrics"
+    },
+    "/didactic_benches/{benchId}": {
+      "schema": "DidacticBench",
+      "description": "Didactic benches"
+    }
+  }
+}

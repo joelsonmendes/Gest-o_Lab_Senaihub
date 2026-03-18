@@ -1,0 +1,204 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: email, name, role (ADMIN, COORDINATOR, TEACHER, TECHNICIAN)
+    //
+    // Collection: laboratories
+    // Fields: name, responsible, capacity, status, description
+    //
+    // Collection: instruments
+    // Fields: name, type, brand, model, patrimony, location, status, lastCalibration, nextCalibration
+    //
+    // Collection: teachers
+    // Fields: name, email, course
+    //
+    // Collection: reservations
+    // Fields: teacherId, laboratoryId, date, startTime, endTime, turma, activity, status
+    //
+    // Collection: supplies
+    // Fields: name, quantity, unit, minQuantity, location
+    //
+    // Collection: tools
+    // Fields: name, category, patrimony, location, status, responsible
+    //
+    // Collection: safety
+    // Fields: name, type, validity, quantity, location
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN' ||
+          ((request.auth.token.email == "nexusenseiot@gmail.com" || request.auth.token.email == "jmm.engiot@gmail.com") && request.auth.token.email_verified == true));
+    }
+
+    function isStaff() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['ADMIN', 'COORDINATOR', 'TECHNICIAN'];
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['id', 'email', 'name', 'role', 'createdAt', 'updatedAt']) &&
+        data.email is string && isValidEmail(data.email) &&
+        data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+        data.role in ['ADMIN', 'COORDINATOR', 'TEACHER', 'TECHNICIAN'];
+    }
+
+    function isValidLaboratory(data) {
+      return hasOnlyAllowedFields(['name', 'responsible', 'capacity', 'status', 'description', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+        data.responsible is string &&
+        data.capacity is int && data.capacity > 0 &&
+        data.status in ['AVAILABLE', 'BUSY', 'MAINTENANCE'];
+    }
+
+    function isValidInstrument(data) {
+      return hasOnlyAllowedFields(['name', 'type', 'brand', 'model', 'patrimony', 'location', 'status', 'lastCalibration', 'nextCalibration', 'calibrationStatus', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() > 0 &&
+        data.patrimony is string &&
+        data.status in ['AVAILABLE', 'IN_USE', 'MAINTENANCE', 'LOST'];
+    }
+
+    function isValidTeacher(data) {
+      return hasOnlyAllowedFields(['name', 'email', 'course', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() > 0 &&
+        data.email is string && isValidEmail(data.email);
+    }
+
+    function isValidReservation(data) {
+      return hasOnlyAllowedFields(['teacherId', 'laboratoryId', 'date', 'startTime', 'endTime', 'purpose', 'status', 'createdAt', 'updatedAt']) &&
+        data.teacherId is string &&
+        data.laboratoryId is string &&
+        data.status in ['PENDING', 'CONFIRMED', 'CANCELLED'];
+    }
+
+    function isValidSupply(data) {
+      return hasOnlyAllowedFields(['name', 'quantity', 'unit', 'minQuantity', 'location', 'laboratoryId', 'createdAt', 'updatedAt']) &&
+        data.name is string &&
+        data.quantity is number &&
+        data.minQuantity is number;
+    }
+
+    function isValidTool(data) {
+      return hasOnlyAllowedFields(['name', 'category', 'patrimony', 'location', 'status', 'responsible', 'createdAt', 'updatedAt']) &&
+        data.name is string &&
+        data.status in ['AVAILABLE', 'IN_USE', 'MAINTENANCE', 'LOST'];
+    }
+
+    function isValidSafety(data) {
+      return hasOnlyAllowedFields(['name', 'type', 'category', 'validity', 'location', 'status', 'lastInspection', 'createdAt', 'updatedAt']) &&
+        data.name is string &&
+        data.type in ['EPI', 'EPC'] &&
+        data.status in ['VALID', 'EXPIRING', 'EXPIRED'];
+    }
+
+    function isValidEnergyData(data) {
+      return hasOnlyAllowedFields(['laboratoryId', 'laboratoryName', 'date', 'consumption', 'generation', 'efficiency', 'createdAt', 'updatedAt']) &&
+        data.laboratoryId is string &&
+        data.date is string &&
+        data.consumption is number &&
+        data.generation is number &&
+        data.efficiency is number;
+    }
+
+    function isValidDidacticBench(data) {
+      return hasOnlyAllowedFields(['name', 'description', 'laboratoryId', 'laboratoryName', 'status', 'imageUrl', 'specifications', 'components', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() > 0 &&
+        data.laboratoryId is string &&
+        data.status in ['AVAILABLE', 'IN_USE', 'MAINTENANCE'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isAdmin() || (isOwner(userId) && request.resource.data.role == resource.data.role));
+      allow delete: if isAdmin();
+    }
+
+    match /laboratories/{labId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff() && isValidLaboratory(request.resource.data);
+    }
+
+    match /instruments/{instId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff() && isValidInstrument(request.resource.data);
+    }
+
+    match /teachers/{teacherId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff() && isValidTeacher(request.resource.data);
+    }
+
+    match /reservations/{resId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidReservation(request.resource.data);
+      allow update: if (isStaff() || (isAuthenticated() && resource.data.teacherId == request.auth.uid)) && isValidReservation(request.resource.data);
+      allow delete: if isStaff() || (isAuthenticated() && resource.data.teacherId == request.auth.uid);
+    }
+
+    match /supplies/{supplyId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff() && isValidSupply(request.resource.data);
+    }
+
+    match /tools/{toolId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff() && isValidTool(request.resource.data);
+    }
+
+    match /safety/{safetyId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff() && isValidSafety(request.resource.data);
+    }
+
+    match /energy_data/{dataId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff() && isValidEnergyData(request.resource.data);
+    }
+
+    match /didactic_benches/{benchId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff() && isValidDidacticBench(request.resource.data);
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
